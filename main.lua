@@ -1,6 +1,6 @@
 -- =========================================================
 -- POLYSCRIPT: INFINITY UI KEY GATE + OUROBOROS MAIN HUB
--- (Jnkie SDK Verification + Saved Key + Admin & Visual Features)
+-- (Jnkie SDK + Saved Key + Clean Admin/Visuals)
 -- =========================================================
 
 if not game:IsLoaded() then
@@ -16,9 +16,6 @@ local TeleportService = game:GetService("TeleportService")
 local VirtualUser = game:GetService("VirtualUser")
 local LP = Players.LocalPlayer
 
--- =========================================================
--- CONFIGURATION (MATCHES YOUR JNKIE DASHBOARD)
--- =========================================================
 local CONFIG = {
     JNKIE_PROVIDER   = "PolyScripts",
     JNKIE_SERVICE    = "Key system",
@@ -29,7 +26,7 @@ local CONFIG = {
 }
 
 -- =========================================================
--- SAVED KEY HELPERS
+-- SAVED KEY
 -- =========================================================
 local KEY_FOLDER = "PolyScript"
 local KEY_FILE   = KEY_FOLDER .. "/saved_key.txt"
@@ -46,7 +43,9 @@ end
 
 local function saveKey(key)
     if not key or key == "" then return end
-    getgenv().PolyScript_SavedKey = key
+    if type(getgenv) == "function" then
+        getgenv().PolyScript_SavedKey = key
+    end
     ensureKeyFolder()
     pcall(function()
         if type(writefile) == "function" then
@@ -98,13 +97,13 @@ local function clearSavedKey()
 end
 
 -- =========================================================
--- 0. JNKIE ERROR TRANSLATOR
+-- JNKIE ERROR TRANSLATOR
 -- =========================================================
 local JUNKIE_ERRORS = {
     KEY_INVALID       = "The key is invalid.",
     KEY_EXPIRED       = "This key has expired.",
     HWID_BANNED       = "This device is banned.",
-    SERVICE_NOT_FOUND = "Service not found. Check provider/service/identifier.",
+    SERVICE_NOT_FOUND = "Service not found.",
     SERVICE_MISMATCH  = "This key belongs to a different service.",
     PREMIUM_REQUIRED  = "A premium key is required.",
     RATE_LIMITED      = "Too many requests. Wait a few minutes.",
@@ -119,7 +118,7 @@ local function getErrorMessage(result)
 end
 
 -- =========================================================
--- 1. LOAD JNKIE SDK
+-- LOAD JNKIE SDK
 -- =========================================================
 local function fetchSDK()
     local ok, src = pcall(function()
@@ -147,7 +146,7 @@ end
 
 local sdkSource = fetchSDK()
 if not sdkSource then
-    warn("[PolyScript] Failed to fetch Jnkie SDK from " .. CONFIG.SDK_URL)
+    warn("[PolyScript] Failed to fetch Jnkie SDK")
     return
 end
 
@@ -168,7 +167,7 @@ Junkie.service    = CONFIG.JNKIE_SERVICE
 Junkie.identifier = CONFIG.JNKIE_IDENTIFIER
 
 -- =========================================================
--- 2. OUROBOROS MAIN HUB LOADER
+-- OUROBOROS MAIN HUB
 -- =========================================================
 local function LoadOuroboros()
     local ok, result = pcall(function()
@@ -213,15 +212,14 @@ local function LoadMainHub()
         },
     })
 
+    -- TABS
     local MainTab = Window:CreateTab({ Name = "Main", Icon = "house" })
     local AdminTab = Window:CreateTab({ Name = "Admin", Icon = "shield" })
     local VisualsTab = Window:CreateTab({ Name = "Visuals", Icon = "eye" })
     local ScriptsTab = Window:CreateTab({ Name = "Scripts", Icon = "code" })
     local SettingsTab = Window:CreateTab({ Name = "Settings", Icon = "settings" })
 
-    -- =====================================================
-    -- STATE + RESPAWN PERSISTENCE
-    -- =====================================================
+    -- STATE + RESPAWN
     local SavedWalkSpeed = 16
     local SavedJumpPower = 50
 
@@ -340,7 +338,7 @@ local function LoadMainHub()
     -- =====================================================
     local AdminMoveGroup = AdminTab:AddLeftGroupbox({ Name = "Movement / Utility", Icon = "move" })
 
-    -- FLY
+    -- Fly
     local flyOn = false
     local flySpeed = 50
     local flyBV, flyBG, flyConn
@@ -409,11 +407,7 @@ local function LoadMainHub()
         Flag = "Fly",
         Callback = function(on)
             flyOn = on
-            if on then
-                startFly()
-            else
-                stopFly()
-            end
+            if on then startFly() else stopFly() end
         end,
     })
 
@@ -460,7 +454,7 @@ local function LoadMainHub()
         end,
     })
 
-    -- Player actions
+    -- Player actions (safe / self-scoped: teleport to player, anti-AFK)
     local PlayerActionGroup = AdminTab:AddRightGroupbox({ Name = "Player Actions", Icon = "users" })
     local selectedPlayer = nil
 
@@ -496,37 +490,6 @@ local function LoadMainHub()
         end,
     })
 
-    PlayerActionGroup:CreateButton({
-        Name = "Kill All (Client)",
-        Callback = function()
-            for _, p in ipairs(Players:GetPlayers()) do
-                if p ~= LP and p.Character then
-                    local hum = p.Character:FindFirstChildOfClass("Humanoid")
-                    if hum then hum.Health = 0 end
-                end
-            end
-        end,
-    })
-
-    PlayerActionGroup:CreateButton({
-        Name = "Fling All (Client)",
-        Callback = function()
-            for _, p in ipairs(Players:GetPlayers()) do
-                if p ~= LP and p.Character then
-                    local hrp = p.Character:FindFirstChild("HumanoidRootPart")
-                    if hrp then
-                        local bv = Instance.new("BodyVelocity")
-                        bv.Velocity = Vector3.new(math.random(-500,500), 5000, math.random(-500,500))
-                        bv.MaxForce = Vector3.new(1e5,1e5,1e5)
-                        bv.Parent = hrp
-                        task.delay(0.5, function() bv:Destroy() end)
-                    end
-                end
-            end
-        end,
-    })
-
-    -- Anti-AFK
     local antiAfk = false
     task.spawn(function()
         while true do
@@ -580,7 +543,6 @@ local function LoadMainHub()
         end,
     })
 
-    -- Highlight ESP
     local EspGroup = VisualsTab:AddRightGroupbox({ Name = "ESP Settings", Icon = "radar" })
     local espOn = false
     local espColor = Color3.fromRGB(255, 100, 150)
@@ -657,7 +619,6 @@ local function LoadMainHub()
         Name = "Load Blox Fruits",
         Callback = function()
             Library:Notify({ Title = "PolyScript", Content = "Blox Fruits loader triggered.", Type = "Info", Duration = 3 })
-            -- loadstring(game:HttpGet("YOUR_BLOX_FRUITS_URL"))()
         end,
     })
 
@@ -665,7 +626,6 @@ local function LoadMainHub()
         Name = "Load Arsenal",
         Callback = function()
             Library:Notify({ Title = "PolyScript", Content = "Arsenal loader triggered.", Type = "Info", Duration = 3 })
-            -- loadstring(game:HttpGet("YOUR_ARSENAL_URL"))()
         end,
     })
 
@@ -673,7 +633,6 @@ local function LoadMainHub()
         Name = "Load Universal Admin",
         Callback = function()
             Library:Notify({ Title = "PolyScript", Content = "Universal Admin loader triggered.", Type = "Info", Duration = 3 })
-            -- loadstring(game:HttpGet("YOUR_ADMIN_URL"))()
         end,
     })
 
@@ -734,7 +693,7 @@ local function LoadMainHub()
 end
 
 -- =========================================================
--- 3. AUTO LOGIN WITH SAVED KEY
+-- AUTO LOGIN WITH SAVED KEY
 -- =========================================================
 local hadSavedKey = false
 local savedKey = loadSavedKey()
@@ -749,26 +708,17 @@ if savedKey then
 
     if ok and type(result) == "table" and result.valid == true then
         getgenv().SCRIPT_KEY = (result.message == "KEYLESS") and "KEYLESS" or savedKey
-        print("[PolyScript] Saved key is valid. Loading hub...")
-
+        print("[PolyScript] Saved key valid. Loading hub...")
         LoadMainHub()
-
-        pcall(function()
-            game:GetService("StarterGui"):SetCore("SendNotification", {
-                Title = "PolyScript",
-                Text = "Auto-logged in with saved key!",
-                Duration = 4,
-            })
-        end)
         return
     else
-        print("[PolyScript] Saved key invalid/expired. Clearing and asking for new key.")
+        print("[PolyScript] Saved key invalid/expired. Clearing.")
         clearSavedKey()
     end
 end
 
 -- =========================================================
--- 4. INFINITY UI (KEY GATE) — only if no valid saved key
+-- INFINITY UI KEY GATE
 -- =========================================================
 getgenv().LiquidGlassSkipIntro = true
 local InfinityUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/WithKevinDev/InfinityUI/main/dist/LiquidGlass.lua"))()
@@ -792,7 +742,7 @@ if hadSavedKey then
         pcall(function()
             InfinityUI:Notify({
                 Title = "Key Expired",
-                Content = "Your saved key is no longer valid. Please enter a new key.",
+                Content = "Saved key is no longer valid. Enter a new key.",
                 Type = "Warning",
             })
         end)
@@ -822,15 +772,9 @@ AuthSection:AddButton({
             return Junkie.check_key(CurrentKey)
         end)
 
-        print("[PolyScript] check_key ok:", ok)
-        print("[PolyScript] result:", result)
-
         if ok and type(result) == "table" and result.valid == true then
             getgenv().SCRIPT_KEY = (result.message == "KEYLESS") and "KEYLESS" or CurrentKey
-
-            -- save key for future runs
             saveKey(CurrentKey)
-            print("[PolyScript] Key verified and saved.")
 
             InfinityUI:Notify({ Title = "Success", Content = "Key verified & saved! Loading hub...", Type = "Success" })
             task.wait(0.8)
